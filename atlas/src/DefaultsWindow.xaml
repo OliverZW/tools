@@ -1,0 +1,71 @@
+<Window x:Class="AtlasEditor.DefaultsWindow" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导入与图集默认值" Width="512" SizeToContent="Height" ResizeMode="NoResize"
+        FocusManager.FocusedElement="{Binding ElementName=ImportTrimBox}">
+    <Border Padding="16" Background="{DynamicResource BackgroundBrush}">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                <TextBlock x:Name="SaveError" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap"
+                           Margin="0,0,0,8" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"/>
+                <DockPanel LastChildFill="False">
+                    <Button x:Name="RestoreButton" Content="恢复默认值" Click="Restore_Click" DockPanel.Dock="Left"/>
+                    <Button x:Name="SaveButton" Content="保存" Click="Save_Click" Style="{StaticResource Primary}"
+                            IsDefault="True" MinWidth="76" DockPanel.Dock="Right"/>
+                    <Button Content="取消" IsCancel="True" MinWidth="68" Margin="0,0,8,0" DockPanel.Dock="Right"/>
+                </DockPanel>
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <Border Style="{StaticResource InspectorCard}" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="图片导入" Style="{StaticResource SectionLabel}"/>
+                            <TextBlock x:Name="ImportTrimLabel" Text="裁剪模式" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="ImportTrimBox" AutomationProperties.LabeledBy="{Binding ElementName=ImportTrimLabel}">
+                                <ComboBoxItem Content="自动透明裁边"/>
+                                <ComboBoxItem Content="保留原图尺寸"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource InspectorCard}" Padding="16" Margin="0">
+                        <StackPanel>
+                            <TextBlock Text="新建图集" Style="{StaticResource SectionLabel}"/>
+                            <UniformGrid Columns="2" Margin="0,0,0,12">
+                                <StackPanel Margin="0,0,6,0">
+                                    <TextBlock x:Name="MaxWidthLabel" Text="最大页宽（像素）" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="MaxWidthBox" AutomationProperties.LabeledBy="{Binding ElementName=MaxWidthLabel}"/>
+                                </StackPanel>
+                                <StackPanel Margin="6,0,0,0">
+                                    <TextBlock x:Name="MaxHeightLabel" Text="最大页高（像素）" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="MaxHeightBox" AutomationProperties.LabeledBy="{Binding ElementName=MaxHeightLabel}"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <UniformGrid Columns="2" Rows="2" Margin="0,0,0,12">
+                                <CheckBox x:Name="PotBox" Content="二次幂尺寸" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="SquareBox" Content="正方形" Margin="0,0,0,8"/>
+                                <CheckBox x:Name="PagesBox" Content="自动分页"/>
+                                <CheckBox x:Name="RotateBox" Content="允许旋转"/>
+                            </UniformGrid>
+                            <UniformGrid Columns="3">
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock x:Name="GapLabel" Text="间距" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="GapBox" AutomationProperties.LabeledBy="{Binding ElementName=GapLabel}"/>
+                                </StackPanel>
+                                <StackPanel Margin="4,0">
+                                    <TextBlock x:Name="MarginLabel" Text="页边距" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="MarginBox" AutomationProperties.LabeledBy="{Binding ElementName=MarginLabel}"/>
+                                </StackPanel>
+                                <StackPanel Margin="8,0,0,0">
+                                    <TextBlock x:Name="ExtrudeLabel" Text="外扩" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="ExtrudeBox" AutomationProperties.LabeledBy="{Binding ElementName=ExtrudeLabel}"/>
+                                </StackPanel>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

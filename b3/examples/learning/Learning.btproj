@@ -1,0 +1,93 @@
+{
+  "formatVersion": 2,
+  "name": "守卫训练 · B3 学习工程",
+  "trees": [
+    {
+      "id": "lesson-01",
+      "name": "01 黑板与分支",
+      "rootId": "choose",
+      "nodes": [
+        {"id":"choose","type":"selector","label":"有警报优先处理","x":350,"y":0,"children":["alert","idle"],"args":[]},
+        {"id":"alert","type":"sequence","label":"警报处理","x":140,"y":125,"children":["check-alert","raise-level","alert-result"],"args":[]},
+        {"id":"idle","type":"sequence","label":"无警报时待命","x":585,"y":125,"children":["idle-result","done"],"args":[]},
+        {"id":"check-alert","type":"blackboardEquals","label":"警报是布尔 true？","x":0,"y":250,"children":[],"args":[{"key":"key","kind":"string","value":"alert"},{"key":"value","kind":"boolean","value":"true"}]},
+        {"id":"raise-level","type":"blackboardSet","label":"设置警戒等级 2","x":215,"y":250,"children":[],"args":[{"key":"key","kind":"string","value":"alertLevel"},{"key":"value","kind":"number","value":"2"}]},
+        {"id":"alert-result","type":"blackboardSet","label":"记录警报结果","x":430,"y":250,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"alert"}]},
+        {"id":"idle-result","type":"blackboardSet","label":"记录待命结果","x":645,"y":250,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"idle"}]},
+        {"id":"done","type":"success","label":"待命成功","x":860,"y":250,"children":[],"args":[]}
+      ]
+    },
+    {
+      "id": "lesson-02",
+      "name": "02 等待与子树复用",
+      "rootId": "scans",
+      "nodes": [
+        {"id":"scans","type":"sequence","label":"连续扫描两次","x":235,"y":0,"children":["scan-a","scan-b","finished"],"args":[]},
+        {"id":"scan-a","type":"runSubtree","label":"第一次扫描","x":0,"y":140,"children":[],"args":[],"targetTreeId":"lesson-05"},
+        {"id":"scan-b","type":"runSubtree","label":"第二次扫描","x":235,"y":140,"children":[],"args":[],"targetTreeId":"lesson-05"},
+        {"id":"finished","type":"blackboardSet","label":"记录两次扫描完成","x":470,"y":140,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"scan-complete"}]}
+      ]
+    },
+    {
+      "id": "lesson-03",
+      "name": "03 并行、取反与重复",
+      "rootId": "work",
+      "nodes": [
+        {"id":"work","type":"parallel","label":"同时计时和检查","x":275,"y":0,"children":["timer","repeat"],"args":[]},
+        {"id":"timer","type":"sequence","label":"计时支路","x":110,"y":125,"children":["wait-half","timer-done"],"args":[]},
+        {"id":"repeat","type":"repeat","label":"检查三次","x":490,"y":125,"children":["invert"],"args":[{"key":"count","kind":"number","value":"3"}]},
+        {"id":"wait-half","type":"wait","label":"等待 0.5 秒","x":0,"y":250,"children":[],"args":[{"key":"seconds","kind":"number","value":"0.5"}]},
+        {"id":"timer-done","type":"blackboardSet","label":"记录计时完成","x":220,"y":250,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"timer-done"}]},
+        {"id":"invert","type":"invert","label":"取反得到成功","x":490,"y":250,"children":["blocked"],"args":[]},
+        {"id":"blocked","type":"failure","label":"模拟检查失败","x":490,"y":375,"children":[],"args":[]}
+      ]
+    },
+    {
+      "id": "lesson-04",
+      "name": "04 脚本移动与取消",
+      "rootId": "mission",
+      "nodes": [
+        {"id":"mission","type":"selector","label":"执行巡逻或处理取消","x":360,"y":0,"children":["patrol","abort-result"],"args":[]},
+        {"id":"patrol","type":"sequence","label":"正常巡逻","x":240,"y":115,"children":["parallel","arrived"],"args":[]},
+        {"id":"abort-result","type":"blackboardSet","label":"记录巡逻取消","x":655,"y":115,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"aborted"}]},
+        {"id":"parallel","type":"parallel","label":"并行移动与监视","x":125,"y":230,"children":["move","monitor"],"args":[]},
+        {"id":"arrived","type":"blackboardSet","label":"记录到达","x":465,"y":230,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"arrived"}]},
+        {"id":"move","type":"script:trainingMove","label":"三帧移动到北门","x":0,"y":345,"children":[],"args":[{"key":"target","kind":"string","value":"北门"},{"key":"steps","kind":"number","value":"3"},{"key":"dash","kind":"boolean","value":"true"}]},
+        {"id":"monitor","type":"sequence","label":"延后检查中断","x":238,"y":345,"children":["check-wait","no-interrupt"],"args":[]},
+        {"id":"check-wait","type":"wait","label":"等待 0.25 秒","x":130,"y":460,"children":[],"args":[{"key":"seconds","kind":"number","value":"0.25"}]},
+        {"id":"no-interrupt","type":"invert","label":"未收到中断","x":350,"y":460,"children":["interrupt"],"args":[]},
+        {"id":"interrupt","type":"blackboardEquals","label":"收到中断？","x":350,"y":575,"children":[],"args":[{"key":"key","kind":"string","value":"interrupt"},{"key":"value","kind":"boolean","value":"true"}]}
+      ]
+    },
+    {
+      "id": "lesson-05",
+      "name": "05 可复用扫描子树",
+      "rootId": "scan",
+      "nodes": [
+        {"id":"scan","type":"sequence","label":"扫描通用流程","x":120,"y":0,"children":["wait","scan-done"],"args":[]},
+        {"id":"wait","type":"wait","label":"扫描 0.25 秒","x":0,"y":140,"children":[],"args":[{"key":"seconds","kind":"number","value":"0.25"}]},
+        {"id":"scan-done","type":"blackboardSet","label":"写入共享黑板","x":240,"y":140,"children":[],"args":[{"key":"key","kind":"string","value":"phase"},{"key":"value","kind":"string","value":"scan-finished"}]}
+      ]
+    },
+    {
+      "id": "lesson-06",
+      "name": "06 警报处置与超时回退",
+      "rootId": "respond-or-fallback",
+      "nodes": [
+        {"id":"respond-or-fallback","type":"selector","label":"处置警报或回退","x":330,"y":0,"children":["alert-guard","fallback"],"args":[]},
+        {"id":"alert-guard","type":"blackboardGuard","label":"警报未解除","x":220,"y":120,"children":["response"],"args":[{"key":"key","kind":"string","value":"alert"},{"key":"value","kind":"boolean","value":"true"}]},
+        {"id":"response","type":"sequence","label":"处置流程","x":220,"y":228,"children":["optional","retry-move","record-arrival"],"args":[]},
+        {"id":"optional","type":"forceSuccess","label":"允许地图缓存未命中","x":0,"y":336,"children":["cache-miss"],"args":[]},
+        {"id":"cache-miss","type":"failure","label":"模拟缓存未命中","x":0,"y":444,"children":[],"args":[]},
+        {"id":"retry-move","type":"retry","label":"移动失败时重试","x":220,"y":336,"children":["move-timeout"],"args":[{"key":"attempts","kind":"number","value":"3"}]},
+        {"id":"move-timeout","type":"timeout","label":"限制单次移动耗时","x":220,"y":444,"children":["response-move"],"args":[{"key":"seconds","kind":"number","value":"0.5"}]},
+        {"id":"response-move","type":"script:trainingMove","label":"移动到北门","x":220,"y":552,"children":[],"args":[{"key":"target","kind":"string","value":"北门"},{"key":"steps","kind":"number","value":"3"},{"key":"dash","kind":"boolean","value":"true"}]},
+        {"id":"record-arrival","type":"blackboardSet","label":"记录处置成功","x":440,"y":336,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"responded"}]},
+        {"id":"fallback","type":"blackboardSet","label":"回到待命","x":530,"y":120,"children":[],"args":[{"key":"key","kind":"string","value":"result"},{"key":"value","kind":"string","value":"fallback"}]}
+      ]
+    }
+  ],
+  "tasks": [
+    {"id":"trainingMove","name":"训练移动","parameters":[{"key":"target","kind":"string","value":"训练点"},{"key":"steps","kind":"number","value":"2"},{"key":"dash","kind":"boolean","value":"false"}]}
+  ]
+}

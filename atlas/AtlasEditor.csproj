@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>assets/AtlasEditor.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>AtlasEditor</AssemblyName>
+    <RootNamespace>AtlasEditor</RootNamespace>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="src/App.xaml" />
+    <Page Include="src/MainWindow.xaml;src/DefaultsWindow.xaml;src/SliceWindow.xaml;src/themes/*.xaml" />
+    <Compile Include="src/**/*.cs;tests/**/*.cs" />
+    <Resource Include="assets/AtlasEditor.ico" />
+  </ItemGroup>
+</Project>

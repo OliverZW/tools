@@ -1,0 +1,110 @@
+{
+  "formatVersion": 1,
+  "treeId": "lesson-01",
+  "name": "01 黑板与分支",
+  "rootId": "choose",
+  "nodes": [
+    {
+      "id": "choose",
+      "type": "selector",
+      "children": [
+        "alert",
+        "idle"
+      ],
+      "args": []
+    },
+    {
+      "id": "alert",
+      "type": "sequence",
+      "children": [
+        "check-alert",
+        "raise-level",
+        "alert-result"
+      ],
+      "args": []
+    },
+    {
+      "id": "check-alert",
+      "type": "blackboardEquals",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "alert"
+        },
+        {
+          "key": "value",
+          "kind": "boolean",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "raise-level",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "alertLevel"
+        },
+        {
+          "key": "value",
+          "kind": "number",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "id": "alert-result",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "alert"
+        }
+      ]
+    },
+    {
+      "id": "idle",
+      "type": "sequence",
+      "children": [
+        "idle-result",
+        "done"
+      ],
+      "args": []
+    },
+    {
+      "id": "idle-result",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "idle"
+        }
+      ]
+    },
+    {
+      "id": "done",
+      "type": "success",
+      "children": [],
+      "args": []
+    }
+  ]
+}

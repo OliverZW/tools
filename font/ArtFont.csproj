@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>assets/ArtFont.ico</ApplicationIcon>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="src/App.xaml" />
+    <Page Include="src/MainWindow.xaml;src/themes/*.xaml" />
+    <Compile Include="src/**/*.cs" />
+    <Resource Include="assets/ArtFont.ico" />
+    <Resource Include="assets/fonts/*.otf;assets/fonts/*.ttf;assets/fonts/*-OFL.txt" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(IncludeVerification)' == 'true'">
+    <StartupObject>Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IncludeVerification)' == 'true'">
+    <Compile Include="tests/**/*.cs" Exclude="tests/**/bin/**;tests/**/obj/**" />
+  </ItemGroup>
+</Project>

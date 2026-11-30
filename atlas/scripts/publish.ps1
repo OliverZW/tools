@@ -1,0 +1,105 @@
+param(
+    [string]$DotNet = 'dotnet',
+    [string]$RestoreSource
+)
+
+$ErrorActionPreference = 'Stop'
+$atlasRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).ProviderPath
+$project = Join-Path $atlasRoot 'AtlasEditor.csproj'
+$dist = Join-Path $atlasRoot 'dist'
+$buildRoot = Join-Path $atlasRoot '.build'
+if (-not (Test-Path -LiteralPath $buildRoot)) {
+    $null = New-Item -Path $buildRoot -ItemType Directory
+}
+$buildItem = Get-Item -LiteralPath $buildRoot
+if (-not $buildItem.PSIsContainer -or ($buildItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    throw "Expected a regular staging directory at $buildRoot."
+}
+
+$lockPath = Join-Path $buildRoot 'publish.lock'
+$publishLock = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+$work = Join-Path $buildRoot ('publish-' + [guid]::NewGuid().ToString('N'))
+$package = Join-Path $work 'package'
+$verificationPackage = Join-Path $work 'verification-package'
+$verification = Join-Path $work 'verification'
+$previous = Join-Path $work 'previous'
+$keepWork = $false
+try {
+    $null = New-Item -Path $work -ItemType Directory
+    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', '--nologo',
+        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true',
+        '-p:PublishTrimmed=false', '-p:DebugType=None', '-o', $package)
+    if ($RestoreSource) { $arguments += @('--source', $RestoreSource) }
+    & $DotNet @arguments
+    if ($LASTEXITCODE -ne 0) { throw "AtlasEditor publish failed (exit $LASTEXITCODE)." }
+
+    if (-not (Test-Path -LiteralPath (Join-Path $package 'AtlasEditor.exe') -PathType Leaf)) {
+        throw 'The staged release is missing AtlasEditor.exe.'
+    }
+    # Run an identical copy so Windows can release its image mapping without blocking the publish.
+    Copy-Item -LiteralPath $package -Destination $verificationPackage -Recurse
+    $verifiedExecutable = Join-Path $verificationPackage 'AtlasEditor.exe'
+    $null = New-Item -Path $verification -ItemType Directory
+    $run = Start-Process -FilePath $verifiedExecutable -ArgumentList ('--verify "{0}"' -f $verification) -WindowStyle Hidden -PassThru
+    try {
+        if (-not $run.WaitForExit(60000)) {
+            $run.Kill()
+            $run.WaitForExit()
+            throw 'AtlasEditor verification timed out.'
+        }
+        if ($run.ExitCode -ne 0 -or
+            -not (Test-Path -LiteralPath (Join-Path $verification 'verification-passed.txt') -PathType Leaf) -or
+            -not (Test-Path -LiteralPath (Join-Path $verification 'editor-workflow-passed.txt') -PathType Leaf)) {
+            $details = Join-Path $verification 'verification-error.txt'
+            if (Test-Path -LiteralPath $details -PathType Leaf) {
+                Get-Content -LiteralPath $details | Write-Host
+            }
+            throw "AtlasEditor verification failed (exit $($run.ExitCode))."
+        }
+    }
+    finally { $run.Dispose() }
+
+    if (Test-Path -LiteralPath $dist) {
+        $distItem = Get-Item -LiteralPath $dist
+        if (-not $distItem.PSIsContainer -or ($distItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Expected a regular release directory at $dist."
+        }
+        [IO.Directory]::Move($distItem.FullName, $previous)
+    }
+    try {
+        [IO.Directory]::Move($package, $dist)
+    }
+    catch {
+        if (Test-Path -LiteralPath $previous -PathType Container) {
+            try { [IO.Directory]::Move($previous, $dist) }
+            catch {
+                $keepWork = $true
+                throw "Could not restore $dist. The previous release is available at $previous. $($_.Exception.Message)"
+            }
+        }
+        throw
+    }
+    Write-Output "Published $(Join-Path $dist 'AtlasEditor.exe')"
+}
+finally {
+    try {
+        if (-not $keepWork -and (Test-Path -LiteralPath $work -PathType Container)) {
+            $resolvedWork = (Resolve-Path -LiteralPath $work).ProviderPath
+            if ((Split-Path -Parent $resolvedWork) -ne $buildItem.FullName -or $resolvedWork -ne $work) {
+                throw "Unexpected staging directory at $resolvedWork."
+            }
+            for ($attempt = 1; $attempt -le 3; $attempt++) {
+                try {
+                    Remove-Item -LiteralPath $resolvedWork -Recurse -Force
+                    break
+                }
+                catch [IO.IOException], [UnauthorizedAccessException] {
+                    if ($attempt -eq 3) { throw }
+                    Start-Sleep -Milliseconds 500
+                }
+            }
+        }
+    }
+    catch { Write-Warning "Could not remove staging files at ${work}. $($_.Exception.Message)" }
+    finally { $publishLock.Dispose() }
+}

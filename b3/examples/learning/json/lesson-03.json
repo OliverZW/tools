@@ -1,0 +1,83 @@
+{
+  "formatVersion": 1,
+  "treeId": "lesson-03",
+  "name": "03 并行、取反与重复",
+  "rootId": "work",
+  "nodes": [
+    {
+      "id": "work",
+      "type": "parallel",
+      "children": [
+        "timer",
+        "repeat"
+      ],
+      "args": []
+    },
+    {
+      "id": "timer",
+      "type": "sequence",
+      "children": [
+        "wait-half",
+        "timer-done"
+      ],
+      "args": []
+    },
+    {
+      "id": "wait-half",
+      "type": "wait",
+      "children": [],
+      "args": [
+        {
+          "key": "seconds",
+          "kind": "number",
+          "value": "0.5"
+        }
+      ]
+    },
+    {
+      "id": "timer-done",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "timer-done"
+        }
+      ]
+    },
+    {
+      "id": "repeat",
+      "type": "repeat",
+      "children": [
+        "invert"
+      ],
+      "args": [
+        {
+          "key": "count",
+          "kind": "number",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "id": "invert",
+      "type": "invert",
+      "children": [
+        "blocked"
+      ],
+      "args": []
+    },
+    {
+      "id": "blocked",
+      "type": "failure",
+      "children": [],
+      "args": []
+    }
+  ]
+}

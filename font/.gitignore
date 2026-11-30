@@ -1,0 +1,6 @@
+bin/
+obj/
+.tools/
+.build/
+dist/
+*.user

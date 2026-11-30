@@ -1,0 +1,137 @@
+{
+  "formatVersion": 1,
+  "treeId": "lesson-04",
+  "name": "04 脚本移动与取消",
+  "rootId": "mission",
+  "nodes": [
+    {
+      "id": "mission",
+      "type": "selector",
+      "children": [
+        "patrol",
+        "abort-result"
+      ],
+      "args": []
+    },
+    {
+      "id": "patrol",
+      "type": "sequence",
+      "children": [
+        "parallel",
+        "arrived"
+      ],
+      "args": []
+    },
+    {
+      "id": "parallel",
+      "type": "parallel",
+      "children": [
+        "move",
+        "monitor"
+      ],
+      "args": []
+    },
+    {
+      "id": "move",
+      "type": "script:trainingMove",
+      "children": [],
+      "args": [
+        {
+          "key": "target",
+          "kind": "string",
+          "value": "北门"
+        },
+        {
+          "key": "steps",
+          "kind": "number",
+          "value": "3"
+        },
+        {
+          "key": "dash",
+          "kind": "boolean",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "monitor",
+      "type": "sequence",
+      "children": [
+        "check-wait",
+        "no-interrupt"
+      ],
+      "args": []
+    },
+    {
+      "id": "check-wait",
+      "type": "wait",
+      "children": [],
+      "args": [
+        {
+          "key": "seconds",
+          "kind": "number",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "id": "no-interrupt",
+      "type": "invert",
+      "children": [
+        "interrupt"
+      ],
+      "args": []
+    },
+    {
+      "id": "interrupt",
+      "type": "blackboardEquals",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "interrupt"
+        },
+        {
+          "key": "value",
+          "kind": "boolean",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "arrived",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "arrived"
+        }
+      ]
+    },
+    {
+      "id": "abort-result",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "aborted"
+        }
+      ]
+    }
+  ]
+}

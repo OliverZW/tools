@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>assets/BehaviorTreeEditor.ico</ApplicationIcon>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>BehaviorTreeEditor</AssemblyName>
+    <Version>1.0.4</Version>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Include="src/App.xaml" />
+    <Page Include="src/MainWindow.xaml;src/themes/*.xaml" />
+    <Compile Include="src/*.cs" />
+    <Resource Include="assets/BehaviorTreeEditor.ico" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(IncludeVerification)' == 'true'">
+    <StartupObject>Program</StartupObject>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <SdkDirectory Condition="'$(SdkDirectory)' == ''">$(MSBuildProjectDirectory)/sdk</SdkDirectory>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IncludeVerification)' == 'true'">
+    <UnitySdkVerificationSource Include="$(SdkDirectory)/BehaviorTree.cs;tests/unity-shim/JsonUtility.cs;examples/learning/LearningDemo.cs" />
+    <Compile Include="tests/SdkVerification.cs;tests/editor-smoke/Program.cs;@(UnitySdkVerificationSource)" />
+  </ItemGroup>
+  <Target Name="VerifyUnitySdkLanguageVersion" BeforeTargets="CoreCompile"
+          Condition="'$(IncludeVerification)' == 'true' and '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(UnitySdkVerificationSource);@(ReferencePathWithRefAssemblies);$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)SdkCompatibility.dll">
+    <Csc Sources="@(UnitySdkVerificationSource)"
+         References="@(ReferencePathWithRefAssemblies->WithMetadataValue('FrameworkReferenceName', 'Microsoft.NETCore.App'))"
+         OutputAssembly="$(IntermediateOutputPath)SdkCompatibility.dll" TargetType="Library" LangVersion="8.0"
+         Nullable="enable" TreatWarningsAsErrors="true" NoConfig="true" NoStandardLib="true"
+         UseSharedCompilation="$(UseSharedCompilation)" />
+  </Target>
+</Project>

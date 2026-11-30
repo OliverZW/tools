@@ -1,0 +1,111 @@
+{
+  "formatVersion": 1,
+  "treeId": "lesson-02",
+  "name": "02 等待与子树复用",
+  "rootId": "scans",
+  "nodes": [
+    {
+      "id": "scans",
+      "type": "sequence",
+      "children": [
+        "scan-a/scan",
+        "scan-b/scan",
+        "finished"
+      ],
+      "args": []
+    },
+    {
+      "id": "scan-a/scan",
+      "type": "sequence",
+      "children": [
+        "scan-a/wait",
+        "scan-a/scan-done"
+      ],
+      "args": []
+    },
+    {
+      "id": "scan-a/wait",
+      "type": "wait",
+      "children": [],
+      "args": [
+        {
+          "key": "seconds",
+          "kind": "number",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "id": "scan-a/scan-done",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "phase"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "scan-finished"
+        }
+      ]
+    },
+    {
+      "id": "scan-b/scan",
+      "type": "sequence",
+      "children": [
+        "scan-b/wait",
+        "scan-b/scan-done"
+      ],
+      "args": []
+    },
+    {
+      "id": "scan-b/wait",
+      "type": "wait",
+      "children": [],
+      "args": [
+        {
+          "key": "seconds",
+          "kind": "number",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "id": "scan-b/scan-done",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "phase"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "scan-finished"
+        }
+      ]
+    },
+    {
+      "id": "finished",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "scan-complete"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "formatVersion": 1,
+  "treeId": "lesson-06",
+  "name": "06 警报处置与超时回退",
+  "rootId": "respond-or-fallback",
+  "nodes": [
+    {
+      "id": "respond-or-fallback",
+      "type": "selector",
+      "children": [
+        "alert-guard",
+        "fallback"
+      ],
+      "args": []
+    },
+    {
+      "id": "alert-guard",
+      "type": "blackboardGuard",
+      "children": [
+        "response"
+      ],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "alert"
+        },
+        {
+          "key": "value",
+          "kind": "boolean",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "response",
+      "type": "sequence",
+      "children": [
+        "optional",
+        "retry-move",
+        "record-arrival"
+      ],
+      "args": []
+    },
+    {
+      "id": "optional",
+      "type": "forceSuccess",
+      "children": [
+        "cache-miss"
+      ],
+      "args": []
+    },
+    {
+      "id": "cache-miss",
+      "type": "failure",
+      "children": [],
+      "args": []
+    },
+    {
+      "id": "retry-move",
+      "type": "retry",
+      "children": [
+        "move-timeout"
+      ],
+      "args": [
+        {
+          "key": "attempts",
+          "kind": "number",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "id": "move-timeout",
+      "type": "timeout",
+      "children": [
+        "response-move"
+      ],
+      "args": [
+        {
+          "key": "seconds",
+          "kind": "number",
+          "value": "0.5"
+        }
+      ]
+    },
+    {
+      "id": "response-move",
+      "type": "script:trainingMove",
+      "children": [],
+      "args": [
+        {
+          "key": "target",
+          "kind": "string",
+          "value": "北门"
+        },
+        {
+          "key": "steps",
+          "kind": "number",
+          "value": "3"
+        },
+        {
+          "key": "dash",
+          "kind": "boolean",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "record-arrival",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "responded"
+        }
+      ]
+    },
+    {
+      "id": "fallback",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "result"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "fallback"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,539 @@
+<Window x:Class="ArtFont.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:local="clr-namespace:ArtFont"
+        Title="美术字体编辑器" Width="1360" Height="860" MinWidth="1030" MinHeight="690"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource BackgroundBrush}" Foreground="{DynamicResource TextBrush}" Icon="/ArtFont;component/assets/ArtFont.ico"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" Closing="Window_Closing">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="31" ResizeBorderThickness="5" GlassFrameThickness="0"
+                            UseAeroCaptionButtons="False" CornerRadius="0"/>
+    </shell:WindowChrome.WindowChrome>
+    <Window.Resources>
+        <Style x:Key="GridInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MaxLength" Value="5"/>
+            <Setter Property="Padding" Value="5,4"/>
+        </Style>
+        <Style x:Key="MetricInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MaxLength" Value="6"/>
+            <EventSetter Event="TextChanged" Handler="InspectorField_Changed"/>
+            <EventSetter Event="LostKeyboardFocus" Handler="MetricField_Commit"/>
+            <EventSetter Event="KeyDown" Handler="Field_KeyDown"/>
+        </Style>
+        <Style x:Key="GlyphInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MaxLength" Value="6"/>
+            <Setter Property="Padding" Value="5,4"/>
+            <EventSetter Event="TextChanged" Handler="InspectorField_Changed"/>
+            <EventSetter Event="LostKeyboardFocus" Handler="GlyphField_Commit"/>
+            <EventSetter Event="KeyDown" Handler="Field_KeyDown"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Background="{DynamicResource BackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="34"/>
+        </Grid.RowDefinitions>
+
+        <Border x:Name="TitleBar" Height="36" Background="{DynamicResource BackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="5,5,5,0" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="MinimizeButton" Style="{StaticResource CaptionButton}"
+                            Command="{x:Static SystemCommands.MinimizeWindowCommand}" Content="{StaticResource CaptionMinimize}"
+                            ToolTip="最小化" AutomationProperties.Name="最小化" shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+                    <Button x:Name="MaximizeButton" Style="{StaticResource CaptionMaximizeButton}"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+                    <Button x:Name="CloseButton" Style="{StaticResource CaptionCloseButton}"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+                </StackPanel>
+                <Menu x:Name="MenuBar" Style="{StaticResource MainMenuBar}" VerticalAlignment="Center"
+                      shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <MenuItem x:Name="FileMenu" Header="文件" Style="{StaticResource MainMenuHeader}"/>
+                    <MenuItem x:Name="EditMenu" Header="编辑" Style="{StaticResource MainMenuHeader}"/>
+                    <MenuItem x:Name="ExportMenu" Header="导出" Style="{StaticResource MainMenuHeader}"/>
+                    <MenuItem x:Name="SettingsMenu" Header="设置" Style="{StaticResource MainMenuHeader}"/>
+                    <MenuItem x:Name="HelpMenu" Header="帮助" Style="{StaticResource MainMenuHeader}"/>
+                </Menu>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1" Margin="16,14,16,13">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition Width="292"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition x:Name="ImagesRow" Height="2*" MinHeight="112"/>
+                    <RowDefinition Height="9"/>
+                    <RowDefinition x:Name="FontLibraryRow" Height="3*" MinHeight="274"/>
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource Surface}">
+                    <DockPanel Margin="11,10">
+                        <DockPanel DockPanel.Dock="Top" Margin="2,0,0,9">
+                            <Button x:Name="ImageImportButton" DockPanel.Dock="Right" Content="导入 ▾"
+                                    AutomationProperties.Name="导入原图" Style="{StaticResource ToolButton}"/>
+                            <TextBlock x:Name="ImageHeading" Style="{StaticResource SectionLabel}" Text="原图"/>
+                        </DockPanel>
+                        <Button x:Name="RemoveImageButton" DockPanel.Dock="Bottom" Content="移除选中原图" Click="RemoveImage_Click"
+                                Style="{StaticResource QuietButton}" HorizontalAlignment="Left" Margin="0,7,0,0"/>
+                        <ListBox x:Name="ImagesList" SelectionChanged="Images_SelectionChanged"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 AutomationProperties.Name="原图列表">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource Thumbnail}">
+                                            <Image Source="{Binding Image, IsAsync=True}" Stretch="Uniform"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Style="{StaticResource Caption}" Text="{Binding Detail}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                <GridSplitter x:Name="LibrarySplitter" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              Background="Transparent" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                              DragCompleted="LibrarySplitter_DragCompleted" KeyUp="LibrarySplitter_KeyUp"
+                              AutomationProperties.Name="调整原图和字体区域高度">
+                    <GridSplitter.Template>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Border Background="{TemplateBinding Background}">
+                                <Border x:Name="Grip" Width="33" Height="2" CornerRadius="1"
+                                        Background="{DynamicResource BorderBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                </GridSplitter>
+                <Grid Grid.Row="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition x:Name="FontsRow" Height="2*" MinHeight="100"/>
+                        <RowDefinition Height="9"/>
+                        <RowDefinition x:Name="GlyphsRow" Height="3*" MinHeight="155"/>
+                    </Grid.RowDefinitions>
+                    <Border Style="{StaticResource Surface}">
+                        <DockPanel Margin="11,10">
+                            <DockPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+                                <Button x:Name="AddFontButton" DockPanel.Dock="Right" Content="新建 ▾" AutomationProperties.Name="新建字体"
+                                        Style="{StaticResource ToolButton}"/>
+                                <TextBlock x:Name="FontsHeading" Style="{StaticResource SectionLabel}" Text="字体"/>
+                            </DockPanel>
+                            <ListBox x:Name="FontsList" SelectionChanged="Fonts_SelectionChanged" PreviewMouseLeftButtonUp="Fonts_MouseUp"
+                                     AutomationProperties.Name="字体列表" VirtualizingPanel.IsVirtualizing="True"
+                                     VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="MinHeight" Value="28"/>
+                                        <Setter Property="Padding" Value="7,3"/>
+                                        <Setter Property="Margin" Value="0,0,0,2"/>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="5,0,0,0"/>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                    <GridSplitter x:Name="FontGlyphSplitter" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                  Background="Transparent" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                                  Template="{Binding Template, ElementName=LibrarySplitter}"
+                                  DragCompleted="LibrarySplitter_DragCompleted" KeyUp="LibrarySplitter_KeyUp"
+                                  AutomationProperties.Name="调整字体和字形区域高度"/>
+                <Border Grid.Row="2" Style="{StaticResource Surface}">
+                    <DockPanel Margin="11,10">
+                        <DockPanel DockPanel.Dock="Top" Margin="2,0,0,9">
+                            <Button x:Name="BatchButton" DockPanel.Dock="Right" Content="批量绑字" Click="Batch_Click"
+                                    Style="{StaticResource ToolButton}"/>
+                            <TextBlock x:Name="GlyphHeading" Style="{StaticResource SectionLabel}" Text="字形"/>
+                        </DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="GlyphSearch" AutomationProperties.Name="搜索字形" TextChanged="GlyphSearch_Changed"/>
+                            <TextBlock Text="搜索字形" Margin="9,0" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Text, ElementName=GlyphSearch}" Value=""/>
+                                                    <Condition Binding="{Binding IsKeyboardFocused, ElementName=GlyphSearch}" Value="False"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                        <ListBox x:Name="GlyphsList" SelectionChanged="Glyphs_SelectionChanged"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                 AutomationProperties.Name="字形列表" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource Thumbnail}">
+                                            <Image Source="{Binding Image, IsAsync=True}" Stretch="Uniform"
+                                                   RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                        </Border>
+                                        <DockPanel Grid.Column="1" LastChildFill="True">
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Detail}" Margin="5,0,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Detail}" Value="未绑定">
+                                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                        </DockPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                </Grid>
+            </Grid>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="3*" MinHeight="264"/>
+                    <RowDefinition Height="9"/>
+                    <RowDefinition Height="2*" MinHeight="153"/>
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource Surface}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="12,9">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                <Border Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                                        BorderThickness="1" CornerRadius="7" Padding="1">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="ZoomOutButton" Content="−" Width="25" Padding="0" Click="ZoomOut_Click"
+                                                Style="{StaticResource QuietButton}" ToolTip="缩小" AutomationProperties.Name="缩小"/>
+                                        <Button x:Name="ActualButton" Padding="0" Click="Actual_Click" ToolTip="实际像素（100%）"
+                                                AutomationProperties.Name="实际像素" Style="{StaticResource QuietButton}">
+                                            <TextBlock x:Name="ZoomLabel" Text="—" MinWidth="44" TextAlignment="Center" Style="{StaticResource Caption}"/>
+                                        </Button>
+                                        <Button x:Name="ZoomInButton" Content="+" Width="25" Padding="0" Click="ZoomIn_Click"
+                                                Style="{StaticResource QuietButton}" ToolTip="放大" AutomationProperties.Name="放大"/>
+                                    </StackPanel>
+                                </Border>
+                                <Button x:Name="FitButton" Content="适应" Padding="6,0" Click="Fit_Click" Margin="6,0,0,0"
+                                        Style="{StaticResource QuietButton}" AutomationProperties.Name="适应画布"/>
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="切图画布" Style="{StaticResource SectionLabel}"/>
+                                <TextBlock x:Name="CanvasInfo" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <Border x:Name="CanvasHelp" DockPanel.Dock="Bottom" Visibility="Collapsed" Padding="12,7"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="滚轮缩放 · 中键或空格拖动平移" Style="{StaticResource Caption}" Margin="10,0,0,0"/>
+                                <TextBlock x:Name="CanvasEditHint" Text="拖框移动 · 拖边角调整 · 空白处或 Shift 拖动添框" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </Border>
+                        <Grid Background="{DynamicResource CanvasBrush}">
+                            <Border Background="{DynamicResource CanvasGridBrush}" IsHitTestVisible="False"/>
+                            <ScrollViewer x:Name="CanvasScroll" Focusable="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"
+                                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                                <local:CropSurface x:Name="Surface"/>
+                            </ScrollViewer>
+                            <StackPanel x:Name="CanvasEmpty" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Border Width="58" Height="54" Background="{DynamicResource SelectedBrush}" BorderBrush="{DynamicResource SelectionBorderBrush}"
+                                        BorderThickness="1" CornerRadius="12" HorizontalAlignment="Center" Margin="0,0,0,14">
+                                    <Path Data="M2,2 H22 V19 H2Z M2,15 L8,9 13,14 17,10 22,15 M16,6 H17"
+                                          Width="25" Height="22" Stretch="Uniform" HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.6"
+                                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Border>
+                                <TextBlock x:Name="CanvasEmptyMessage" Text="将图片、目录或工程拖到这里"
+                                           FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent"
+                              ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" AutomationProperties.Name="调整画布和预览区高度">
+                    <GridSplitter.Template>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Border Background="{TemplateBinding Background}">
+                                <Border x:Name="Grip" Width="33" Height="2" CornerRadius="1"
+                                        Background="{DynamicResource BorderBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                </GridSplitter>
+
+                <Border Grid.Row="2" Style="{StaticResource Surface}">
+                    <DockPanel Margin="12,10,12,11">
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,9">
+                            <TextBlock Text="文字预览" Style="{StaticResource SectionLabel}" DockPanel.Dock="Left" Margin="0,0,12,0"/>
+                            <TextBlock x:Name="PreviewNotice" HorizontalAlignment="Right" Foreground="{DynamicResource WarningBrush}"
+                                       FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        </DockPanel>
+                        <Grid DockPanel.Dock="Bottom" Height="51" Margin="0,8,0,0">
+                            <TextBox x:Name="PreviewText" AcceptsReturn="True" VerticalContentAlignment="Top" MaxLength="2048"
+                                     TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     TextChanged="Preview_TextChanged" AutomationProperties.Name="预览文字"/>
+                            <TextBlock Text="输入要预览的文字…" VerticalAlignment="Top" Margin="9,7,0,0" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Text, ElementName=PreviewText}" Value=""/>
+                                                    <Condition Binding="{Binding IsKeyboardFocused, ElementName=PreviewText}" Value="False"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                        <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="7">
+                            <Grid>
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                    <local:FontPreview x:Name="Preview" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                                </ScrollViewer>
+                                <TextBlock x:Name="PreviewEmpty" Text="添加字形后可查看字体效果" Style="{StaticResource Caption}"
+                                           Margin="12,0" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <Border Grid.Column="4" Style="{StaticResource Surface}">
+                <DockPanel Margin="13,12,13,10">
+                    <TextBlock x:Name="PropertiesHeading" DockPanel.Dock="Top" Text="字体属性" Style="{StaticResource SectionLabel}" Margin="0,0,0,13"/>
+                    <Grid>
+                    <TextBlock x:Name="NoFontProperties" Text="点击「新建」添加字体。" Style="{StaticResource Caption}" VerticalAlignment="Top"/>
+                    <ScrollViewer x:Name="FontProperties" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock Text="字体名称" Style="{StaticResource FieldLabel}"/>
+                        <TextBox x:Name="FontName" Tag="name" Style="{StaticResource MetricInput}" MaxLength="80"
+                                 AutomationProperties.Name="字体名称" Margin="0,0,0,11"/>
+                        <UniformGrid Columns="3" Margin="0,0,-6,0">
+                            <StackPanel Margin="0,0,6,0"><TextBlock Text="字号" Style="{StaticResource FieldLabel}"/><TextBox x:Name="FontSizeField" Tag="size" Style="{StaticResource MetricInput}" AutomationProperties.Name="字号"/></StackPanel>
+                            <StackPanel Margin="0,0,6,0"><TextBlock Text="行高" Style="{StaticResource FieldLabel}"/><TextBox x:Name="LineHeightField" Tag="line" Style="{StaticResource MetricInput}" AutomationProperties.Name="行高"/></StackPanel>
+                            <StackPanel Margin="0,0,6,0"><TextBlock Text="基线" Style="{StaticResource FieldLabel}"/><TextBox x:Name="BaselineField" Tag="baseline" Style="{StaticResource MetricInput}" AutomationProperties.Name="基线"/></StackPanel>
+                        </UniformGrid>
+                        <TextBlock x:Name="MetricError" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                                   AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0"/>
+                        <Button Content="恢复自动尺寸" Click="AutoMetrics_Click" HorizontalAlignment="Left"
+                                Margin="0,8,0,0" Style="{StaticResource QuietButton}" Tag="{StaticResource ResetIcon}"/>
+                        <ContentControl x:Name="FontEffectsHost" Margin="0,12,0,0" HorizontalContentAlignment="Stretch"/>
+                        <TextBlock Text="导出设置" Style="{StaticResource SectionLabel}" Margin="0,16,0,8"/>
+                        <CheckBox x:Name="UseCustomOutput" Content="使用自定义导出设置" Checked="FontOutput_Changed" Unchecked="FontOutput_Changed"/>
+                        <StackPanel x:Name="CustomOutputFields" Margin="0,8,0,0">
+                            <TextBlock Text="导出目录" Style="{StaticResource FieldLabel}"/>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="浏览…" Click="BrowseFontOutput_Click" Margin="4,0,0,0" Padding="5,0"/>
+                                <TextBox x:Name="FontOutputDirectory" Tag="output-dir" Style="{StaticResource MetricInput}" MaxLength="2048"
+                                         AutomationProperties.Name="字体导出目录" ToolTip="留空使用工程默认目录"/>
+                            </DockPanel>
+                            <TextBlock Text="文件前缀" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="FontOutputPrefix" Tag="output-prefix" Style="{StaticResource MetricInput}" MaxLength="245"
+                                     AutomationProperties.Name="字体文件前缀" ToolTip="留空使用字体名称"/>
+                        </StackPanel>
+                    </StackPanel>
+                    </ScrollViewer>
+                            <DockPanel x:Name="SourceDetails" Visibility="Collapsed">
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock x:Name="SourceName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                    <TextBlock x:Name="SourceSize" Style="{StaticResource Caption}" Margin="0,4,0,12"/>
+                                    <UniformGrid Columns="3" Margin="0,0,-4,8">
+                                        <RadioButton x:Name="SingleButton" Content="不切分" GroupName="SliceMode" Click="Single_Click"
+                                                     Style="{StaticResource SliceModeButton}" Margin="0,0,4,0"/>
+                                        <RadioButton x:Name="SmartButton" Content="智能切分" GroupName="SliceMode" Click="Smart_Click"
+                                                     Style="{StaticResource SliceModeButton}" Margin="0,0,4,0"/>
+                                        <RadioButton x:Name="GridButton" Content="网格切分" GroupName="SliceMode" Click="Grid_Click"
+                                                     Style="{StaticResource SliceModeButton}" Margin="0,0,4,0"/>
+                                    </UniformGrid>
+                                </StackPanel>
+                                <Button x:Name="GenerateGlyphs" DockPanel.Dock="Bottom" Content="生成字形"
+                                        Click="GenerateGlyphs_Click" Style="{StaticResource Primary}" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="FontNeeded" DockPanel.Dock="Bottom" Text="新建字体后即可生成字形。"
+                                           Style="{StaticResource Caption}" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                <ScrollViewer x:Name="SourceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                  <StackPanel>
+                                    <StackPanel x:Name="SinglePanel" Visibility="Collapsed" TextBox.TextChanged="SingleField_Changed">
+                                        <UniformGrid Columns="4" Margin="0,0,-6,0">
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="起点 X"/><TextBox x:Name="SingleX" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="起点 X" ToolTip="裁去左侧的像素数"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="起点 Y"/><TextBox x:Name="SingleY" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="起点 Y" ToolTip="裁去顶部的像素数"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="横间距"/><TextBox x:Name="SingleGapX" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="横间距" ToolTip="裁去右侧的像素数"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="纵间距"/><TextBox x:Name="SingleGapY" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="纵间距" ToolTip="裁去底部的像素数"/></StackPanel>
+                                        </UniformGrid>
+                                        <TextBlock x:Name="SingleFeedback" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="SmartPanel" Visibility="Collapsed">
+                                        <TextBlock x:Name="SmartFeedback" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                                   AutomationProperties.LiveSetting="Polite"/>
+                                        <ListBox x:Name="SmartSlices" Margin="0,8,0,0" Height="156"
+                                                 AutomationProperties.Name="切分选框" SelectionChanged="SmartSlices_SelectionChanged"
+                                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                            <ListBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel>
+                                                        <Border DockPanel.Dock="Left" Style="{StaticResource Thumbnail}">
+                                                            <Image Source="{Binding Preview, IsAsync=True}" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                                                        </Border>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Label}"/>
+                                                            <TextBlock Text="{Binding Size}" Style="{StaticResource Caption}"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ListBox.ItemTemplate>
+                                        </ListBox>
+                                        <StackPanel x:Name="SmartControls">
+                                            <StackPanel x:Name="SmartBoundsPanel" Margin="0,4,0,0"
+                                                        TextBox.TextChanged="SmartBounds_Changed" PreviewKeyDown="SmartBounds_KeyDown"
+                                                        LostKeyboardFocus="SmartBounds_LostKeyboardFocus">
+                                                <UniformGrid Columns="4" Margin="0,0,-6,0">
+                                                    <StackPanel Margin="0,0,6,0"><TextBlock Text="X" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmartX" MaxLength="6" Padding="4" AutomationProperties.Name="选框 X"/></StackPanel>
+                                                    <StackPanel Margin="0,0,6,0"><TextBlock Text="Y" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmartY" MaxLength="6" Padding="4" AutomationProperties.Name="选框 Y"/></StackPanel>
+                                                    <StackPanel Margin="0,0,6,0"><TextBlock Text="宽" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmartWidth" MaxLength="6" Padding="4" AutomationProperties.Name="选框宽度"/></StackPanel>
+                                                    <StackPanel Margin="0,0,6,0"><TextBlock Text="高" Style="{StaticResource FieldLabel}"/><TextBox x:Name="SmartHeight" MaxLength="6" Padding="4" AutomationProperties.Name="选框高度"/></StackPanel>
+                                                </UniformGrid>
+                                                <TextBlock x:Name="SmartBoundsError" Visibility="Collapsed" Margin="0,6,0,0" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource ErrorBrush}" AutomationProperties.LiveSetting="Polite"/>
+                                            </StackPanel>
+                                            <UniformGrid Columns="2" Margin="0,4,-8,4">
+                                                <Button x:Name="SmartScan" Content="智能切图" Click="SmartScan_Click" Margin="0,0,8,0"
+                                                        ToolTip="重新识别并重置选框"/>
+                                                <Button x:Name="RemoveSmart" Content="删除选框" Click="RemoveSmart_Click" Margin="0,0,8,0"/>
+                                            </UniformGrid>
+                                            <UniformGrid x:Name="SmartExportActions" Columns="2" Margin="0,0,-8,0">
+                                                <Button x:Name="ExportSmartSelected" Content="导出选中…" Click="ExportSmartSelected_Click" Margin="0,0,8,0"/>
+                                                <Button x:Name="ExportSmartAll" Content="导出全部…" Click="ExportSmartAll_Click" Margin="0,0,8,0"/>
+                                            </UniformGrid>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel x:Name="GridPanel" Visibility="Collapsed" TextBox.TextChanged="GridField_Changed">
+                                        <ComboBox x:Name="GridMode" SelectedIndex="0" SelectionChanged="GridMode_Changed"
+                                                  AutomationProperties.Name="网格切分方式" Margin="0,0,0,8">
+                                            <ComboBoxItem Content="按行列数切分"/>
+                                            <ComboBoxItem Content="固定格宽高"/>
+                                        </ComboBox>
+                                        <UniformGrid x:Name="GridCounts" Columns="2" Margin="0,0,-6,0">
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="列数"/><TextBox x:Name="GridCols" Style="{StaticResource GridInput}" Text="1" AutomationProperties.Name="列数"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="行数"/><TextBox x:Name="GridRows" Style="{StaticResource GridInput}" Text="1" AutomationProperties.Name="行数"/></StackPanel>
+                                        </UniformGrid>
+                                        <UniformGrid x:Name="GridSizes" Columns="2" Visibility="Collapsed" Margin="0,0,-6,0">
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="单格宽"/><TextBox x:Name="GridW" Style="{StaticResource GridInput}" Text="1" AutomationProperties.Name="单格宽"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="单格高"/><TextBox x:Name="GridH" Style="{StaticResource GridInput}" Text="1" AutomationProperties.Name="单格高"/></StackPanel>
+                                        </UniformGrid>
+                                        <UniformGrid Columns="4" Margin="0,0,-6,0">
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="起点 X"/><TextBox x:Name="GridX" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="网格起点 X"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="起点 Y"/><TextBox x:Name="GridY" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="网格起点 Y"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="横间距"/><TextBox x:Name="GridGapX" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="横间距"/></StackPanel>
+                                            <StackPanel Margin="0,0,6,8"><TextBlock Style="{StaticResource FieldLabel}" Text="纵间距"/><TextBox x:Name="GridGapY" Style="{StaticResource GridInput}" Text="0" AutomationProperties.Name="纵间距"/></StackPanel>
+                                        </UniformGrid>
+                                        <TextBlock x:Name="GridFeedback" Style="{StaticResource Caption}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                                    </StackPanel>
+                                  </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                            <ScrollViewer x:Name="GlyphProperties" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="GlyphDetails">
+                                    <TextBlock Text="绑定字符" Style="{StaticResource FieldLabel}"/>
+                                    <DockPanel Margin="0,0,0,15">
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource SelectedBrush}" BorderBrush="{DynamicResource SelectionBorderBrush}"
+                                                BorderThickness="1" CornerRadius="6" Padding="8,0" Margin="7,0,0,0" MinWidth="68">
+                                            <TextBlock x:Name="GlyphCode" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}"
+                                                       HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <TextBox x:Name="GlyphCharacter" Tag="character" Style="{StaticResource GlyphInput}" MaxLength="2" FontSize="16" Padding="8,4"
+                                                 AutomationProperties.Name="绑定字符"/>
+                                    </DockPanel>
+                                    <StackPanel x:Name="CropDetails">
+                                        <TextBlock Text="裁切区域（像素）" FontWeight="SemiBold" Margin="0,0,0,7"/>
+                                        <UniformGrid Columns="4" Margin="0,0,-5,14">
+                                            <StackPanel Margin="0,0,5,0"><TextBlock Text="X" Style="{StaticResource FieldLabel}"/><TextBox x:Name="CropX" Tag="x" Style="{StaticResource GlyphInput}" AutomationProperties.Name="裁切 X"/></StackPanel>
+                                            <StackPanel Margin="0,0,5,0"><TextBlock Text="Y" Style="{StaticResource FieldLabel}"/><TextBox x:Name="CropY" Tag="y" Style="{StaticResource GlyphInput}" AutomationProperties.Name="裁切 Y"/></StackPanel>
+                                            <StackPanel Margin="0,0,5,0"><TextBlock Text="宽" Style="{StaticResource FieldLabel}"/><TextBox x:Name="CropW" Tag="width" Style="{StaticResource GlyphInput}" AutomationProperties.Name="裁切宽度"/></StackPanel>
+                                            <StackPanel Margin="0,0,5,0"><TextBlock Text="高" Style="{StaticResource FieldLabel}"/><TextBox x:Name="CropH" Tag="height" Style="{StaticResource GlyphInput}" AutomationProperties.Name="裁切高度"/></StackPanel>
+                                        </UniformGrid>
+                                    </StackPanel>
+                                    <UniformGrid Columns="3" Margin="0,0,-6,0">
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="横向偏移" Style="{StaticResource FieldLabel}"/><TextBox x:Name="OffsetX" Tag="offset-x" Style="{StaticResource GlyphInput}" AutomationProperties.Name="横向偏移"/></StackPanel>
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="纵向偏移" Style="{StaticResource FieldLabel}"/><TextBox x:Name="OffsetY" Tag="offset-y" Style="{StaticResource GlyphInput}" AutomationProperties.Name="纵向偏移"/></StackPanel>
+                                        <StackPanel Margin="0,0,6,0"><TextBlock Text="前进宽度" Style="{StaticResource FieldLabel}"/><TextBox x:Name="Advance" Tag="advance" Style="{StaticResource GlyphInput}" AutomationProperties.Name="前进宽度"/></StackPanel>
+                                    </UniformGrid>
+                                    <TextBlock x:Name="GlyphError" Visibility="Collapsed" TextWrapping="Wrap" Foreground="{DynamicResource ErrorBrush}"
+                                               AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0"/>
+                                    <Button Content="恢复默认排版" Click="AutoGlyph_Click" HorizontalAlignment="Left"
+                                            Margin="0,8,0,0" Style="{StaticResource QuietButton}" Tag="{StaticResource ResetIcon}"/>
+                                    <ContentControl x:Name="GlyphEffectsHost" Margin="0,12,0,0" HorizontalContentAlignment="Stretch"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </DockPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+            <DockPanel Margin="16,0">
+                <Border DockPanel.Dock="Right" Background="{DynamicResource SelectedBrush}" BorderBrush="{DynamicResource SelectionBorderBrush}" BorderThickness="1"
+                        CornerRadius="5" Margin="12,0,0,0" Padding="7,3" VerticalAlignment="Center">
+                    <TextBlock Text="Cocos Creator 3.8 · BMFont" Style="{StaticResource Caption}" Foreground="{DynamicResource AccentBrush}"/>
+                </Border>
+                <TextBlock x:Name="ProjectTitle" DockPanel.Dock="Right" Style="{StaticResource Caption}" MaxWidth="200"
+                           Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                <TextBlock x:Name="Status" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

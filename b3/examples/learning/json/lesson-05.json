@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "treeId": "lesson-05",
+  "name": "05 可复用扫描子树",
+  "rootId": "scan",
+  "nodes": [
+    {
+      "id": "scan",
+      "type": "sequence",
+      "children": [
+        "wait",
+        "scan-done"
+      ],
+      "args": []
+    },
+    {
+      "id": "wait",
+      "type": "wait",
+      "children": [],
+      "args": [
+        {
+          "key": "seconds",
+          "kind": "number",
+          "value": "0.25"
+        }
+      ]
+    },
+    {
+      "id": "scan-done",
+      "type": "blackboardSet",
+      "children": [],
+      "args": [
+        {
+          "key": "key",
+          "kind": "string",
+          "value": "phase"
+        },
+        {
+          "key": "value",
+          "kind": "string",
+          "value": "scan-finished"
+        }
+      ]
+    }
+  ]
+}
