@@ -1,6 +1,6 @@
 # 美术字体编辑器
 
-Windows x64 桌面工具，使用 C#、WPF 和 .NET 10。发布版位于 `dist/ArtFont.exe`，可独立运行。
+Windows x64 桌面工具，使用 C#、WPF 和 .NET 10。发布版位于 `dist/ArtFont.exe`。
 
 ## 编辑和导出
 
@@ -44,13 +44,14 @@ Windows x64 桌面工具，使用 C#、WPF 和 .NET 10。发布版位于 `dist/A
 
 ## 构建和发布
 
-在 Windows x64 上双击工程根目录的 `build.bat`，即可发布 `dist\ArtFont.exe`。构建使用 .NET 10 SDK。也可在 PowerShell 中运行发布脚本。
+在 Windows x64 上双击工程根目录的 `build.bat`，按 `1` 发布自包含版，按 `2` 发布依赖运行时版。两种模式都生成 `dist\ArtFont.exe`。构建需要 .NET 10 SDK。自包含版随包带运行时，依赖运行时版需要目标电脑安装 [.NET 10 Windows Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0)。
 
 ```powershell
-.\scripts\publish.ps1
+.\build.bat -Mode SelfContained
+.\build.bat -Mode FrameworkDependent
 ```
 
-脚本先在 `.build/` 跑测试并启动暂存包验证，再整体更新 `dist/`。发布失败时保留现有可用版本。
+PowerShell 也可用 `.\scripts\publish.ps1 -Mode FrameworkDependent` 指定模式，省略 `-Mode` 时发布自包含版。脚本先在 `.build/` 跑测试并启动暂存包验证，再整体更新 `dist/`。发布失败时保留现有可用版本。
 
 测试源码在 `tests/`。使用主工程的验证模式运行回归测试，结果和主题预览会保存在输出目录。
 

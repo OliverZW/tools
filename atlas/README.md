@@ -20,15 +20,16 @@ Windows x64 桌面工具，使用 C#、WPF 和 .NET 10。发布版位于 `dist\A
 
 ## 编译和验证
 
-在 Windows x64 上双击工程根目录的 `build.bat`，即可发布 `dist\AtlasEditor.exe`。构建使用 .NET 10 SDK。也可在 PowerShell 中运行发布脚本。
+在 Windows x64 上双击工程根目录的 `build.bat`，按 `1` 发布自包含版，按 `2` 发布依赖运行时版。两种模式都生成 `dist\AtlasEditor.exe`。构建需要 .NET 10 SDK。自包含版随包带运行时，依赖运行时版需要目标电脑安装 [.NET 10 Windows Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0)。
 
 ```powershell
-.\scripts\publish.ps1
+.\build.bat -Mode SelfContained
+.\build.bat -Mode FrameworkDependent
 ```
 
-发布脚本先在 `.build/` 中生成单文件 EXE 并运行回归检查，成功后整体更新 `dist/`。发布失败时保留上一份可用版本。
+PowerShell 也可用 `.\scripts\publish.ps1 -Mode FrameworkDependent` 指定模式，省略 `-Mode` 时发布自包含版。发布脚本先在 `.build/` 中生成单文件 EXE 并运行回归检查，成功后整体更新 `dist/`。发布失败时保留上一份可用版本。
 
-也可用现有的独立 EXE 手动运行回归检查。测试会在输出目录保存结果和两套主题的预览图。
+也可用已发布的 EXE 手动运行回归检查。测试会在输出目录保存结果和两套主题的预览图。
 
 ```powershell
 $output = Join-Path (Get-Location) ('.build\verify-' + [guid]::NewGuid().ToString('N'))

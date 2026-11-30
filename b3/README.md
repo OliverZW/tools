@@ -4,7 +4,7 @@
 
 ## 快速上手
 
-在 Windows x64 上双击 `BehaviorTreeEditor.exe`。从源码目录启动时，EXE 位于 `dist/`。编辑器为自包含单文件，可独立复制运行。首次启动默认深色，在标题栏选择「设置 → 外观」可即时切换，重启后恢复上次选择。按 `F1` 可查看快捷键，在「帮助 → 关于」可查看版本。
+在 Windows x64 上双击 `BehaviorTreeEditor.exe`。从源码目录启动时，EXE 位于 `dist/`。编辑器以单文件 EXE 发布。首次启动默认深色，在标题栏选择「设置 → 外观」可即时切换，重启后恢复上次选择。按 `F1` 可查看快捷键，在「帮助 → 关于」可查看版本。
 
 1. 选择「文件 → 新建工程」。初始行为树带有一个「顺序」根节点。
 2. 将节点库中的「成功」拖入画布，或双击节点库中的条目。点击根节点底部端口，再点击「成功」节点或它顶部的端口。
@@ -154,13 +154,16 @@ dotnet run --project .\BehaviorTreeEditor.csproj
 - `scripts/` 存放验证和发布入口，`.build/` 存放临时校验文件。
 - `dist/` 存放最新成功发布的 EXE、README 和随包 SDK。可以删除整个目录，下次发布会重新生成。
 
-在 Windows x64 上双击工程根目录的 `build.bat`，即可发布 `dist\BehaviorTreeEditor.exe` 和随包文件。构建需要 .NET 10 SDK、Node.js 和本地 TypeScript 编译器。
+在 Windows x64 上双击工程根目录的 `build.bat`，按 `1` 发布自包含版，按 `2` 发布依赖运行时版。两种模式都生成 `dist\BehaviorTreeEditor.exe` 和随包文件。构建需要 .NET 10 SDK、Node.js 和本地 TypeScript 编译器。自包含版随包带运行时，依赖运行时版需要目标电脑安装 [.NET 10 Windows Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0)。
 
 发布脚本将根目录的 SDK 复制到暂存包，并用内部测试数据验证编辑器和两套 SDK。全部通过后整体更新 `dist/`，失败时保留现有版本。可通过 `-Version` 指定 EXE 的版本号。
 
 ```powershell
-.\scripts\publish.ps1
+.\build.bat -Mode SelfContained
+.\build.bat -Mode FrameworkDependent
 ```
+
+PowerShell 也可用 `.\scripts\publish.ps1 -Mode FrameworkDependent` 指定模式，省略 `-Mode` 时发布自包含版。
 
 ## 本地验证
 

@@ -1,6 +1,8 @@
 param(
     [string]$DotNet = 'dotnet',
-    [string]$RestoreSource
+    [string]$RestoreSource,
+    [ValidateSet('SelfContained', 'FrameworkDependent')]
+    [string]$Mode = 'SelfContained'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,8 +28,9 @@ $previous = Join-Path $work 'previous'
 $keepWork = $false
 try {
     $null = New-Item -Path $work -ItemType Directory
-    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', '--nologo',
-        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true',
+    $selfContained = ($Mode -eq 'SelfContained').ToString().ToLowerInvariant()
+    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', $selfContained, '--nologo',
+        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', "-p:EnableCompressionInSingleFile=$selfContained",
         '-p:PublishTrimmed=false', '-p:DebugType=None', '-o', $package)
     if ($RestoreSource) { $arguments += @('--source', $RestoreSource) }
     & $DotNet @arguments

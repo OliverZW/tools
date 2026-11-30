@@ -1,6 +1,8 @@
 param(
     [string]$DotNet = 'dotnet',
-    [string]$RestoreSource
+    [string]$RestoreSource,
+    [ValidateSet('SelfContained', 'FrameworkDependent')]
+    [string]$Mode = 'SelfContained'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,9 +38,9 @@ try {
     & $DotNet @tests
     if ($LASTEXITCODE -ne 0) { throw "ArtFont tests failed (exit $LASTEXITCODE)." }
 
-    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--nologo',
-        '--self-contained', 'true', '-p:PublishSingleFile=true',
-        '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:EnableCompressionInSingleFile=true',
+    $selfContained = ($Mode -eq 'SelfContained').ToString().ToLowerInvariant()
+    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', $selfContained, '--nologo',
+        '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', "-p:EnableCompressionInSingleFile=$selfContained",
         '-p:PublishTrimmed=false', '-p:DebugType=none', '-p:DebugSymbols=false',
         '-o', $package) + $restore
     & $DotNet @arguments

@@ -3,7 +3,9 @@ param(
     [string]$RestoreSource,
     [string]$TypeScriptCompiler,
     [ValidatePattern('\A(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z')]
-    [string]$Version
+    [string]$Version,
+    [ValidateSet('SelfContained', 'FrameworkDependent')]
+    [string]$Mode = 'SelfContained'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,9 +44,10 @@ try {
     if ($TypeScriptCompiler) { $checks.TypeScriptCompiler = $TypeScriptCompiler }
     & (Join-Path $PSScriptRoot 'verify.ps1') @checks
 
-    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', '--nologo',
+    $selfContained = ($Mode -eq 'SelfContained').ToString().ToLowerInvariant()
+    $arguments = @('publish', $project, '-c', 'Release', '-r', 'win-x64', '--self-contained', $selfContained, '--nologo',
         '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:PublishTrimmed=false',
-        '-p:EnableCompressionInSingleFile=true', '-p:DebugType=None', '-o', $package)
+        "-p:EnableCompressionInSingleFile=$selfContained", '-p:DebugType=None', '-o', $package)
     if ($RestoreSource) { $arguments += @('--source', $RestoreSource) }
     if ($Version) { $arguments += "-p:Version=$Version" }
     & $DotNet @arguments
